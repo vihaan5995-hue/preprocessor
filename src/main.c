@@ -14,20 +14,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "error: could not open input file %s\n",argv[1]);
         return 1;
     }
-    
-    processor(in, stdout);
+
     strip_comment(in, stdout);
     fclose(in);
-    return 0;
-}
-
-int processor(FILE *in, FILE *out)
-{
-    int ch;
-    while((ch=fgetc(in))>-1)
-    {
-        fputc(ch,out);
-    }
     return 0;
 }
 
@@ -56,6 +45,24 @@ void strip_comment(FILE *in, FILE *out)
                     fputc(ch,out);
                     state=IN_CHAR;
                 }
+                else if(ch=='/')
+                {
+                    next=fgetc(in);
+                    if(next=='/')
+                    {
+                        state=LINE_COMMENT;
+                    }
+                    else if(next=='*')
+                    {
+                        fputc(' ',out);
+                        state=BLOCK_COMMENT;
+                    }
+                    else{
+                        fputc(ch,out);
+                        if(next!=EOF)
+                            ungetc(next,in);
+                    }
+                }
                 else{
                     fputc(ch,out);
                 }
@@ -76,9 +83,9 @@ void strip_comment(FILE *in, FILE *out)
                 }
                 break;
             case IN_CHAR:
+                fputc(ch,out);
                 if(ch=='\\')
                 {
-                    fputc(ch,out);
                     next=fgetc(in);
                     if(next!=EOF)
                     {
@@ -90,8 +97,35 @@ void strip_comment(FILE *in, FILE *out)
                     state = NORMAL;
                 }
                 break;
+            case LINE_COMMENT:
+                if(ch=='\n')
+                {
+                    fputc(ch,out);
+                    state=NORMAL;
+                }
+                break;
+            case BLOCK_COMMENT:
+                if(ch=='\n')
+                {
+                    fputc(ch,out);
+                }
+                else if(ch=='*')
+                {
+                    next=fgetc(in);
+                    if(next=='/')
+                    {
+                        state=NORMAL;
+                    }
+                    else if(next!=EOF)
+                    {
+                        ungetc(next,in);
+                    }
+                }
         }
-        //fputc(ch,out);
+    }
+    if(state==BLOCK_COMMENT)
+    {
+        fprintf(stderr,"error: unterminated block comment\n");
     }
 
 }
