@@ -29,8 +29,32 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    strip_comment(in, out);
+    FILE *t1 = fopen("pp_tmp1.tmp", "w+");
+    if(t1==0)
+    {
+        fprintf(stderr, "error: could not create temporary file\n");
+        fclose(in);
+        fclose(out);
+        return 1;
+    }
+
+    strip_comment(in, t1);
+    rewind(t1);
+        FILE *t2 = fopen("pp_tmp2.tmp", "w+");
+    if(t2==0)
+    {
+        fprintf(stderr, "error: could not create temporary file\n");
+        return 1;
+    }
+    process_includes(t1, t2);
+    rewind(t2);
+    process_macros(t2, out);
+
     fclose(in);
+    fclose(t1);
+    fclose(t2);
     fclose(out);
+    remove("pp_tmp1.tmp");
+    remove("pp_tmp2.tmp");
     return 0;
 }
